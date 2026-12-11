@@ -10,3 +10,9 @@ dist/
 *.njsproj
 *.sln
 *.sw?
+
+# 飞牛 fpk 打包过程产物
+fnos-fpk/PaperSplit/app/site/
+PaperSplit.fpk
+tools/fnpack*.exe
+*.zip

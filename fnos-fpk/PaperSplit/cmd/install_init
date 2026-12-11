@@ -1,0 +1,7 @@
+#!/bin/bash
+# 安装前检查
+if [ -z "${wizard_port}" ]; then
+    echo "未提供服务端口，安装中止。" > "${TRIM_TEMP_LOGFILE}"
+    exit 1
+fi
+exit 0

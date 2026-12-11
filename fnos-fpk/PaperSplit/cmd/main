@@ -1,0 +1,132 @@
+#!/bin/bash
+#
+# PaperSplit 启动 / 停止 / 状态上报脚本
+#
+
+LOG_FILE="${TRIM_PKGVAR}/info.log"
+PID_FILE="${TRIM_PKGVAR}/app.pid"
+APP_DIR="${TRIM_APPDEST}"
+SITE_DIR="${APP_DIR}/site"
+
+log_msg() {
+    echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> "${LOG_FILE}"
+}
+
+resolve_port() {
+    if [ -n "${TRIM_SERVICE_PORT}" ]; then
+        echo "${TRIM_SERVICE_PORT}"
+    elif [ -n "${wizard_port}" ]; then
+        echo "${wizard_port}"
+    else
+        echo "7801"
+    fi
+}
+
+resolve_node() {
+    if [ -x "/var/apps/nodejs_v22/target/bin/node" ]; then
+        echo "/var/apps/nodejs_v22/target/bin/node"
+        return 0
+    fi
+    local candidate
+    candidate="$(command -v node 2>/dev/null)"
+    if [ -n "${candidate}" ]; then
+        echo "${candidate}"
+        return 0
+    fi
+    return 1
+}
+
+check_process() {
+    local pid=$1
+    if kill -0 "${pid}" 2>/dev/null; then
+        return 0
+    fi
+    return 1
+}
+
+status() {
+    if [ -f "${PID_FILE}" ]; then
+        local pid
+        pid=$(head -n 1 "${PID_FILE}" | tr -d '[:space:]')
+        if [ -n "${pid}" ] && check_process "${pid}"; then
+            return 0
+        fi
+        rm -f "${PID_FILE}"
+    fi
+    return 1
+}
+
+start_process() {
+    if status; then
+        return 0
+    fi
+
+    local port node_bin
+    port="$(resolve_port)"
+    node_bin="$(resolve_node)"
+    if [ -z "${node_bin}" ]; then
+        echo "未找到 Node.js 运行时（nodejs_v22），请重新安装应用以补齐依赖。" > "${TRIM_TEMP_LOGFILE}"
+        return 1
+    fi
+
+    if [ ! -f "${SITE_DIR}/index.html" ]; then
+        echo "应用文件缺失：${SITE_DIR}/index.html 不存在。" > "${TRIM_TEMP_LOGFILE}"
+        return 1
+    fi
+
+    log_msg "starting PaperSplit, port=${port}, node=${node_bin}"
+    cd "${APP_DIR}" || return 1
+    PORT="${port}" HOST="0.0.0.0" SITE_ROOT="${SITE_DIR}" \
+        "${node_bin}" "${APP_DIR}/server.cjs" >> "${LOG_FILE}" 2>&1 &
+    printf "%s" "$!" > "${PID_FILE}"
+
+    sleep 1
+    if ! status; then
+        tail -n 20 "${LOG_FILE}" > "${TRIM_TEMP_LOGFILE}" 2>/dev/null
+        echo "PaperSplit 启动失败，请查看日志：${LOG_FILE}" >> "${TRIM_TEMP_LOGFILE}"
+        return 1
+    fi
+    log_msg "started, pid=$(cat "${PID_FILE}")"
+    return 0
+}
+
+stop_process() {
+    log_msg "stopping PaperSplit"
+
+    if [ -r "${PID_FILE}" ]; then
+        local pid count
+        pid=$(head -n 1 "${PID_FILE}" | tr -d '[:space:]')
+        if [ -n "${pid}" ] && check_process "${pid}"; then
+            kill -TERM "${pid}" 2>/dev/null
+            count=0
+            while check_process "${pid}" && [ ${count} -lt 10 ]; do
+                sleep 1
+                count=$((count + 1))
+            done
+            if check_process "${pid}"; then
+                kill -KILL "${pid}" 2>/dev/null
+            fi
+        fi
+        rm -f "${PID_FILE}"
+    fi
+    return 0
+}
+
+case "$1" in
+    start)
+        start_process
+        ;;
+    stop)
+        stop_process
+        ;;
+    status)
+        if status; then
+            exit 0
+        else
+            exit 3
+        fi
+        ;;
+    *)
+        exit 1
+        ;;
+esac

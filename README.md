@@ -1,3 +1,91 @@
+# PaperSplit · 三栏版 + 飞牛 fnOS 应用
+
+把 A3 试卷拆成 A4 的网页工具。基于 [TwoBall/PaperSplit](https://github.com/TwoBall/PaperSplit)（原版仅支持两栏）改造：**新增三栏分割**，并打包成可手动安装的飞牛 fnOS `.fpk` 应用。所有裁切与导出都在浏览器内存中完成，试卷不上传服务器。
+
+![三栏界面预览](docs/preview-3col.png)
+
+## 相对原版的改动
+
+| 改动 | 说明 |
+| --- | --- |
+| **三栏分割** | A3 一页切成 3 张 A4。右侧「分栏方式」选「三栏（A3 → 3 页 A4）」后出现 2 条红色切割线，可各自拖动 |
+| **智能识别切割线** | 切换栏数时自动分析页面纵向空白，把切割线贴合到栏间空隙，避免切掉首字；也可点「智能识别切割线」手动重算 |
+| **切割线互不穿越** | 两条线拖动时自动夹紧，保持最小间距 |
+| **导出页数提示** | 底部显示「n 页 A3 × 3 栏 → 输出 3n 页」 |
+| **离线可用** | 图标字体（`material-icons` 改为本地依赖）与 PDF.js Worker 全部本地化。原版从 Google Fonts / unpkg CDN 加载，内网或国内网络会加载失败 |
+| **飞牛 fnOS 打包** | 新增 `fnos/` 静态服务与 `fnos-fpk/` 打包工程，产出 `PaperSplit-1.1.0-fnos.fpk` |
+| **端到端测试** | `test/e2e.mjs`、`test/extract.mjs`（puppeteer-core 驱动，校验切割与导出结果） |
+
+原版能力保持不变：视觉化拖动分割、密封线去除（奇左偶右智能默认）、批量套用（同类页 / 所有页）、三种导出尺寸（标准 A4 等比留白 / 拉伸填满 / 原始裁剪尺寸）。
+
+## 安装（飞牛 fnOS）
+
+1. 打开飞牛「应用中心」→ 左下角「手动安装」→ 上传 [`release/PaperSplit-1.1.0-fnos.fpk`](release/PaperSplit-1.1.0-fnos.fpk)。
+2. 安装向导里确认端口（默认 `7801`，被占用就改一个）。
+3. 装完桌面出现图标，也可直接访问 `http://NAS地址:7801/`。
+
+应用会自动安装 `nodejs_v22` 运行时（用于托管静态页面），无需 Docker。
+
+> 该包为未签名包（`fnpack build --nosign`）。手动安装时若提示来源未知/未签名，确认继续即可；若系统强制校验签名，需用飞牛开发者证书重新签名（见下文）。
+
+## 使用要点（三栏）
+
+1. 上传 A3 PDF 或图片（拖拽即可）。
+2. 「分栏方式」选**三栏**，页面自动识别两条切割线位置。
+3. 位置不准就拖红线微调（手柄上的 1 / 2 表示第几条线），或点「智能识别切割线」重算。
+4. 需要去掉密封线时点「去除密封线」（奇数页默认在左，偶数页默认在右）。
+5. 用「同类页 / 所有页」批量套用，再「导出为 PDF (A4)」。
+
+三栏切出的单页约 140mm 宽，比 A4 窄，导出尺寸建议用「标准 A4（等比留白）」，打印不会变形；想铺满可选「拉伸填满」。
+
+## 本地开发与重新打包
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # 产物在 dist/
+```
+
+```powershell
+# 仓库根目录执行，一键出 fpk
+powershell -File fnos-fpk\build.ps1
+```
+
+打包脚本依次执行：构建前端 → 同步 `dist/` 到 `fnos-fpk/PaperSplit/app/site/` → 复制 `fnos/server.cjs` → 压缩站点图标 → `fnpack build --nosign`，产物为根目录 `PaperSplit.fpk`。
+
+打包工具优先取 `tools/fnpack.exe`，否则用 PATH 中的 `fnpack`。仓库未附带二进制，可从[飞牛开发者文档](https://developer.fnnas.com/docs/cli/fnpack)下载。
+
+## 目录结构
+
+```
+.
+├── index.html, style.css       前端页面与样式（Vite 入口）
+├── src/                        前端逻辑：viewer / editor / exporter / file-handler / state / dom / main
+├── public/                     静态资源（favicon）
+├── fnos/server.cjs             零依赖 Node 静态服务（仅用内置模块），由 fpk 的 cmd/main 拉起
+├── fnos-fpk/
+│   ├── build.ps1               一键打包
+│   └── PaperSplit/             fpk 工程：manifest / config / cmd / wizard / app(ui, server.cjs)
+├── test/                       puppeteer-core 端到端脚本
+├── docs/preview-3col.png       界面预览
+└── release/                    已构建的 fpk 成品
+```
+
+## 需要签名时
+
+1. 在[飞牛开发者平台](https://developer.fnnas.com/)申请开发者私钥与证书。
+2. 导入：`fnpack cert import -key developer.key -crt developer.crt`
+3. 打包：`fnpack build --directory fnos-fpk/PaperSplit`（去掉 `--nosign`）
+
+## 许可与致谢
+
+- 原项目 [TwoBall/PaperSplit](https://github.com/TwoBall/PaperSplit)（MIT），本仓库保留其 `LICENSE`。
+- 本仓库为派生版本，改动集中在三栏分割、离线化与 fnOS 打包；如需向上游贡献，建议只取 `src/` 下三栏相关改动提 PR。
+
+---
+
+以下为原版 README 原文：
+
 <div align="center">
   <img src="public/favicon.png" alt="PaperSplit Logo" width="120" height="120">
   <h1>PaperSplit</h1>

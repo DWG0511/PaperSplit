@@ -4,13 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PaperSplit - A3 试卷拆分</title>
-    <link rel="icon" type="image/png" href="/favicon.png">
+    <title>PaperSplit - A3 试卷拆分（两栏 / 三栏）</title>
+    <link rel="icon" type="image/png" href="./favicon.png">
     <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- 图标字体已本地化打包，离线可用 -->
 </head>
 
 <body>
@@ -91,8 +88,8 @@
                         <div class="step-item">
                             <div class="step-num">2</div>
                             <div class="step-text">
-                                <strong>调整分割</strong>
-                                <p>拖动红色实线确定 A4 分割位置</p>
+                                <strong>选择栏数并调整分割</strong>
+                                <p>两栏拖动 1 条红线，三栏拖动 2 条红线确定切割位置</p>
                             </div>
                         </div>
                         <div class="step-item">
@@ -117,6 +114,18 @@
                 <div class="panel-section">
                     <h3>🛠️ 编辑工具</h3>
                     <div class="tools-grid">
+                        <div class="columns-group">
+                            <label class="sub-label" for="colsSelect">分栏方式</label>
+                            <select id="colsSelect" class="select-input" disabled>
+                                <option value="2" selected>两栏（A3 → 2 页 A4）</option>
+                                <option value="3">三栏（A3 → 3 页 A4）</option>
+                            </select>
+                            <p class="helper-text">* 三栏时有两条红色切割线，可分别拖动</p>
+                            <button id="detectSplitsBtn" class="btn secondary small-btn" disabled title="自动识别栏间空白并贴合切割线">
+                                <span class="material-icons">auto_fix_high</span> 智能识别切割线
+                            </button>
+                        </div>
+
                         <button id="toggleSealLineBtn" class="btn secondary" disabled>
                             <span class="material-icons">format_shapes</span> 去除密封线
                         </button>
@@ -149,6 +158,7 @@
                             <option value="a4-fill">标准 A4（拉伸填满）</option>
                             <option value="wysiwyg">原始裁剪尺寸（所见即所得）</option>
                         </select>
+                        <p class="helper-text" id="exportSummary"></p>
                     </div>
 
                     <button id="exportBtn" class="btn success full-width large shadow-btn" disabled>

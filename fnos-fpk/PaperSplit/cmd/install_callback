@@ -1,0 +1,5 @@
+#!/bin/bash
+# 安装完成后初始化运行目录
+mkdir -p "${TRIM_PKGVAR}"
+touch "${TRIM_PKGVAR}/info.log"
+exit 0

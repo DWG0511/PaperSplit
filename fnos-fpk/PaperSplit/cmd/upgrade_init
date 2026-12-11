@@ -1,0 +1,4 @@
+#!/bin/bash
+# 升级前停止旧进程
+bash "/var/apps/${TRIM_APPNAME}/cmd/main" stop >/dev/null 2>&1
+exit 0

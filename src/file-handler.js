@@ -1,11 +1,12 @@
 import * as pdfjsLib from 'pdfjs-dist';
-import { version } from 'pdfjs-dist/package.json';
+// Worker 随包打包到本地，不依赖外网 CDN（NAS 内网 / 离线环境可用）
+import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { state, resetState } from './state.js';
 import { elements } from './dom.js';
 import { renderThumbnails, renderCurrentPage, updatePageControls } from './viewer.js';
 
 // 设置 PDF.js Worker
-pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${version}/build/pdf.worker.min.mjs`;
+pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc;
 
 /**
  * 处理文件上传事件 (Change Event)
@@ -41,6 +42,14 @@ export async function handleFileUpload(e) {
     elements.exportBtn.disabled = false;
     elements.applyToTypeBtn.disabled = false;
     elements.applyToAllBtn.disabled = false;
+    if (elements.colsSelect) {
+        // resetState 已把栏数重置为两栏，同步下拉框
+        elements.colsSelect.value = String(state.cols);
+        elements.colsSelect.disabled = false;
+    }
+    if (elements.detectSplitsBtn) {
+        elements.detectSplitsBtn.disabled = false;
+    }
 
     if (state.isPdf) {
         const arrayBuffer = await file.arrayBuffer();

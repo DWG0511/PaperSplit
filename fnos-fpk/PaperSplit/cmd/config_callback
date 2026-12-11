@@ -1,0 +1,5 @@
+#!/bin/bash
+# 端口等配置变化后重启服务，使新配置生效
+bash "/var/apps/${TRIM_APPNAME}/cmd/main" stop >/dev/null 2>&1
+bash "/var/apps/${TRIM_APPNAME}/cmd/main" start >/dev/null 2>&1
+exit 0
