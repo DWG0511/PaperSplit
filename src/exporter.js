@@ -4,6 +4,38 @@ import { elements } from './dom.js';
 import { getPageConfig } from './editor.js';
 
 /**
+ * 根据切割点与密封线计算本页需要保留的裁剪区间
+ * @param {Object} config 页面配置 { splits: number[], sealLine }
+ * @returns {Array<[number, number]>} 从左到右的裁剪区间 (比例 0-1)
+ */
+function buildRanges(config) {
+    // 边界: [0, ...切割点, 1], 排序保证从左到右输出
+    const splits = [...config.splits].filter(v => v > 0 && v < 1).sort((a, b) => a - b);
+    const bounds = [0, ...splits, 1];
+
+    // 密封线决定需要丢弃的边缘区域
+    const seal = config.sealLine;
+    let start = 0;
+    let end = 1;
+    if (seal) {
+        if (seal.type === 'left') {
+            start = Math.max(0, Math.min(seal.x, 0.99));
+        } else {
+            end = Math.min(1, Math.max(seal.x, 0.01));
+        }
+    }
+
+    // 逐个区间与保留区域求交, 丢弃过小的切片
+    const ranges = [];
+    for (let i = 0; i < bounds.length - 1; i++) {
+        const left = Math.max(bounds[i], start);
+        const right = Math.min(bounds[i + 1], end);
+        if (right - left > 0.01) ranges.push([left, right]);
+    }
+    return ranges;
+}
+
+/**
  * 导出处理后的 PDF
  * 遍历每一页，根据切割线和密封线裁剪，每页生成贴合裁剪区域的页面 (高度对齐 A4)
  */
@@ -24,36 +56,8 @@ export async function exportPdf() {
         for (let i = 1; i <= state.totalPages; i++) {
             const config = getPageConfig(i);
 
-            // 准备切割区间
-            // 基础区间: [0, split, 1]
-            let ranges = [];
-
-            // 逻辑:
-            // 1. 根据密封线确定有效区域
-            // 2. 在有效区域内进行左右分割
-
-            const splitX = config.splitX;
-            const seal = config.sealLine;
-
-            if (seal) {
-                // 密封方向由 seal.type 决定（与线的语义一致），不受其相对分割线的位置影响。
-                // 分割点钳制到保留区域内，避免密封线被拖过分割线时产生反向切片或漏出密封区。
-                if (seal.type === 'left') {
-                    // 左侧密封：丢弃 [0, Seal]，保留 [Seal, 1] 再按分割线切分
-                    const split = Math.min(Math.max(splitX, seal.x), 1);
-                    ranges.push([seal.x, split]);
-                    ranges.push([split, 1]);
-                } else {
-                    // 右侧密封：丢弃 [Seal, 1]，保留 [0, Seal] 再按分割线切分
-                    const split = Math.max(Math.min(splitX, seal.x), 0);
-                    ranges.push([0, split]);
-                    ranges.push([split, seal.x]);
-                }
-            } else {
-                // 无密封: [0 -> Split], [Split -> 1]
-                ranges.push([0, splitX]);
-                ranges.push([splitX, 1]);
-            }
+            // 切割区间: 两栏 2 片 / 三栏 3 片
+            const ranges = buildRanges(config);
 
             // 渲染高清 Canvas (2倍缩放以保证清晰度)
             let sourceCanvas;
@@ -90,9 +94,9 @@ export async function exportPdf() {
 
                 // 创建切片 Canvas
                 const sliceCanvas = document.createElement('canvas');
-                sliceCanvas.width = sWidth;
-                sliceCanvas.height = sHeight;
-                sliceCanvas.getContext('2d').drawImage(sourceCanvas, sx, sy, sWidth, sHeight, 0, 0, sWidth, sHeight);
+                sliceCanvas.width = Math.round(sWidth);
+                sliceCanvas.height = Math.round(sHeight);
+                sliceCanvas.getContext('2d').drawImage(sourceCanvas, sx, sy, sWidth, sHeight, 0, 0, sliceCanvas.width, sliceCanvas.height);
 
                 const imgData = sliceCanvas.toDataURL('image/jpeg', 0.95);
 
@@ -141,7 +145,9 @@ export async function exportPdf() {
             alert('没有可导出的内容');
             return;
         }
-        doc.save(`${state.fileName}(A4).pdf`);
+        const cols = state.cols || 2;
+        const suffix = cols === 2 ? 'A4' : `A4-${cols}栏`;
+        doc.save(`${state.fileName}(${suffix}).pdf`);
 
     } catch (e) {
         console.error(e);

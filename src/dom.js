@@ -8,12 +8,15 @@ export const elements = {
     pageInfo: document.getElementById('pageInfo'),
 
     // New controls
+    colsSelect: document.getElementById('colsSelect'),
+    detectSplitsBtn: document.getElementById('detectSplitsBtn'),
     toggleSealLineBtn: document.getElementById('toggleSealLineBtn'),
     applyToTypeBtn: document.getElementById('applyToTypeBtn'),
     applyToAllBtn: document.getElementById('applyToAllBtn'),
 
     exportBtn: document.getElementById('exportBtn'),
     exportFitSelect: document.getElementById('exportFitSelect'),
+    exportSummary: document.getElementById('exportSummary'),
     thumbnailsPanel: document.getElementById('thumbnailsPanel'),
     canvasContainer: document.getElementById('canvasContainer'),
     canvasWrapper: document.getElementById('canvasWrapper'),

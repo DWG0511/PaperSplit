@@ -2,7 +2,7 @@ import { elements } from './dom.js';
 import { state } from './state.js';
 import { handleFileUpload } from './file-handler.js';
 import { changePage, renderCurrentPage } from './viewer.js';
-import { toggleSealLine, applySplitToType, applySplitToAll } from './editor.js';
+import { toggleSealLine, applySplitToType, applySplitToAll, setColumnCount, autoDetectSplits } from './editor.js';
 import { exportPdf } from './exporter.js';
 
 /**
@@ -22,6 +22,17 @@ function initEventListeners() {
     elements.applyToTypeBtn.addEventListener('click', () => applySplitToType());
     elements.applyToAllBtn.addEventListener('click', () => applySplitToAll());
     elements.exportBtn.addEventListener('click', exportPdf);
+
+    // 分栏数切换: 两栏 / 三栏
+    if (elements.colsSelect) {
+        elements.colsSelect.addEventListener('change', () => {
+            setColumnCount(elements.colsSelect.value);
+        });
+    }
+
+    if (elements.detectSplitsBtn) {
+        elements.detectSplitsBtn.addEventListener('click', autoDetectSplits);
+    }
 
     window.addEventListener('resize', handleResize);
 

@@ -774,3 +774,21 @@ body {
     background-color: var(--border-color);
     margin: 0 4px;
 }
+/* ==========================================================================
+   Feature: Column Mode (2 / 3 columns)
+   ========================================================================== */
+.columns-group {
+    background-color: #f8fafc;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+}
+
+/* 切割线手柄显示栏序号（替代默认的 ↔ 箭头） */
+.split-line.split[data-label]::after {
+    content: attr(data-label);
+    font-size: 14px;
+    padding: 6px 11px;
+}

@@ -41,6 +41,14 @@ export async function handleFileUpload(e) {
     elements.exportBtn.disabled = false;
     elements.applyToTypeBtn.disabled = false;
     elements.applyToAllBtn.disabled = false;
+    if (elements.colsSelect) {
+        // resetState 已把栏数重置为两栏，同步下拉框
+        elements.colsSelect.value = String(state.cols);
+        elements.colsSelect.disabled = false;
+    }
+    if (elements.detectSplitsBtn) {
+        elements.detectSplitsBtn.disabled = false;
+    }
 
     if (state.isPdf) {
         const arrayBuffer = await file.arrayBuffer();

@@ -15,6 +15,10 @@
 
 *   **Smart Import**: Supports drag-and-drop for A3 PDFs or images (JPG/PNG).
 *   **Visual Splitting**: Provides an intuitive red splitter line to manually adjust the cut position between pages.
+*   **Column Modes (2 or 3)**:
+    *   **Two-column** (default): one splitter line splits an A3 page into 2 A4 pages.
+    *   **Three-column**: two independent splitter lines split an A3 page into 3 A4 pages; the lines are clamped so they cannot cross each other.
+    *   **Auto-detect splitters**: analyzes the vertical whitespace between columns and snaps each splitter line into the gutter, so the first character of a column is not cut off. Re-run manually with the "Auto-detect splitters" button.
 *   **Seal Line Removal**:
     *   Dedicated "Remove Seal Line" mode.
     *   **Smart Detection**: Odd pages default to left, even pages default to right.
@@ -59,6 +63,10 @@ Open the local URL shown in the terminal (usually `http://localhost:5173`).
 
 *   **智能导入**：支持拖拽上传 A3 PDF 文件或图片（JPG/PNG）。
 *   **可视化分割**：提供直观的红色分割线，可手动调整左右页面的分割位置。
+*   **分栏方式（两栏 / 三栏）**：
+    *   **两栏**（默认）：1 条分割线，把 A3 切成 2 页 A4。
+    *   **三栏**：2 条独立的分割线，把 A3 切成 3 页 A4；拖动时自动夹紧，两条线不会互相穿越。
+    *   **智能识别切割线**：切换栏数时自动分析页面纵向空白，把分割线贴合到栏间空隙，避免切掉栏首文字；也可点按钮手动重算。
 *   **密封线处理**：
     *   支持“去除密封线”模式。
     *   **智能识别**：奇数页默认在左侧，偶数页默认在右侧。
